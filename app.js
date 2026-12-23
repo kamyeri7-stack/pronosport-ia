@@ -376,3 +376,61 @@ function renderApp() {
 
 renderPlansAndPayments();
 renderApp();
+async function loadTodayMatches() {
+  try {
+    const isoDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Abidjan'
+    }).format(new Date());
+    const resp = await fetch(`/api/fixtures?date=${encodeURIComponent(isoDate)}`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const matches = Array.isArray(data.matches) ? data.matches : [];
+    if (!matches.length) return;
+
+    const first = matches[0];
+    FREE_PICK.league = first.league || FREE_PICK.league;
+    FREE_PICK.time = first.time || FREE_PICK.time;
+    FREE_PICK.match = first.match || FREE_PICK.match;
+    FREE_PICK.option = "Victoire ou nul de l'équipe à domicile VN";
+    FREE_PICK.odds = 1.38;
+    FREE_PICK.analysis = `Match synchronisé pour le ${data.date} (fuseau Abidjan).`;
+
+    const marketCycle = [
+      { option: "Victoire de l'équipe à domicile", odds: 1.45 },
+      { option: 'Total +1,5 BUTS', odds: 1.34 },
+      { option: 'LES DEUX ÉQUIPES MARQUENT', odds: 1.64 },
+      { option: 'Total -2,5 BUTS', odds: 1.58 },
+      { option: "Victoire ou nul de l'équipe à domicile VN", odds: 1.33 }
+    ];
+
+    VIP_SINGLE_PICKS.length = 0;
+    matches.slice(0, 15).forEach((m, idx) => {
+      const mk = marketCycle[idx % marketCycle.length];
+      VIP_SINGLE_PICKS.push({
+        league: m.league || 'Football',
+        time: m.time || '18:00',
+        match: m.match,
+        option: mk.option,
+        odds: mk.odds,
+        analysis: `Synchronisé via API-Sports (${data.date}).`
+      });
+    });
+
+    if (matches.length >= 9) {
+      for (let c = 0; c < 3; c++) {
+        const slice = matches.slice(c * 3, c * 3 + 3);
+        VIP_COMBOS[c] = {
+          title: `Combiné VIP #${c + 1}`,
+          legs: slice.map((m, i) => {
+            const mk = marketCycle[(c + i) % marketCycle.length];
+            return { match: m.match, option: mk.option, odds: mk.odds };
+          })
+        };
+      }
+    }
+
+    renderApp();
+  } catch (_) {}
+}
+
+loadTodayMatches();
