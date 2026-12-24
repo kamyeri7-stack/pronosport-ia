@@ -8,7 +8,13 @@ module.exports = async (req, res) => {
   }).format(new Date());
 
   if (!apiKey) {
-    return res.status(200).json({ date: dateParam, source: 'fallback', matches: [] });
+    return res.status(200).json({
+      date: dateParam,
+      source: 'fallback',
+      results: 0,
+      apiErrors: 'API_SPORTS_KEY missing',
+      matches: []
+    });
   }
 
   try {
@@ -17,6 +23,7 @@ module.exports = async (req, res) => {
       headers: { 'x-apisports-key': apiKey }
     });
     const data = await resp.json();
+
     const matches = (data.response || []).map((item) => ({
       id: item.fixture?.id,
       league: item.league?.name || 'Football',
@@ -26,8 +33,20 @@ module.exports = async (req, res) => {
       match: `${item.teams?.home?.name || ''} vs ${item.teams?.away?.name || ''}`
     }));
 
-    return res.status(200).json({ date: dateParam, source: 'api-sports', matches });
+    return res.status(200).json({
+      date: dateParam,
+      source: 'api-sports',
+      results: data.results ?? matches.length,
+      apiErrors: data.errors && Object.keys(data.errors).length ? data.errors : null,
+      matches
+    });
   } catch (err) {
-    return res.status(502).json({ date: dateParam, source: 'error', matches: [] });
+    return res.status(502).json({
+      date: dateParam,
+      source: 'error',
+      results: 0,
+      apiErrors: err?.message || 'Fetch error',
+      matches: []
+    });
   }
 };
