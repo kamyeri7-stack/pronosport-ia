@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PronoSport-IA</title>
+  <meta name="theme-color" content="#0b4fd6" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">PronoSport-IA</div>
+    <div class="topbar-actions" id="authActions">
+      <button class="btn btn-outline" id="openLoginBtn">Connexion</button>
+      <button class="btn btn-orange" id="openRegisterBtn">Inscription</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="status-bar">
+      <div><span class="dot"></span><strong id="todayLabel">Matchs du jour</strong></div>
+      <span class="vip-pill" id="sessionBadge">Invité</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="home">Accueil</button>
+      <button class="tab" data-tab="combos">Combinés VIP</button>
+      <button class="tab" data-tab="vip">Sélections VIP</button>
+      <button class="tab" data-tab="plans">Abonnement &amp; Paiement</button>
+    </div>
+
+    <section class="panel active" id="panel-home">
+      <h2 style="margin-bottom:12px;">Pronostic Gratuit du Jour</h2>
+      <div id="freePickBox"></div>
+    </section>
+
+    <section class="panel" id="panel-combos">
+      <h2 style="margin-bottom:12px;">3 Combinés VIP du Jour</h2>
+      <div id="combosBox"></div>
+    </section>
+
+    <section class="panel" id="panel-vip">
+      <h2 style="margin-bottom:12px;">Sélections VIP du Jour</h2>
+      <div id="vipListBox"></div>
+    </section>
+
+    <section class="panel" id="panel-plans">
+      <h2 style="margin-bottom:12px;">Offres VIP &amp; Paiement</h2>
+      <div class="grid" id="plansBox"></div>
+      <div class="card" style="margin-top:16px;">
+        <h3 style="margin-bottom:10px;">Vérification de transaction</h3>
+        <div class="field">
+          <label for="txPlan">Offre</label>
+          <select id="txPlan">
+            <option value="VIP Jour">VIP Jour</option>
+            <option value="VIP Semaine">VIP Semaine</option>
+            <option value="VIP Mois">VIP Mois</option>
+            <option value="VIP Saison">VIP Saison</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="txMethod">Méthode</label>
+          <select id="txMethod">
+            <option value="Wave">Wave</option>
+            <option value="Orange Money">Orange Money</option>
+            <option value="MTN MoMo">MTN MoMo</option>
+            <option value="Moov Money">Moov Money</option>
+            <option value="USDT BEP20">USDT BEP20</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="txId">Référence / Hash de transaction</label>
+          <input id="txId" type="text" placeholder="Ex: TX123456 ou 0x..." />
+        </div>
+        <button class="btn btn-orange" id="verifyTxBtn">Vérifier &amp; Activer VIP</button>
+        <div class="msg" id="txMsg"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <h3 id="authTitle" style="margin-bottom:12px;">Connexion</h3>
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="authPassword">Mot de passe</label>
+        <input id="authPassword" type="password" autocomplete="current-password" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-outline" style="color:#0f172a;border-color:#cbd5e1;" id="closeAuthBtn">Fermer</button>
+        <button class="btn btn-primary" id="submitAuthBtn">Valider</button>
+      </div>
+      <div class="msg" id="authMsg"></div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
