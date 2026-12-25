@@ -1,15 +1,18 @@
-# PronoSport-IA v2 (Un seul projet Vercel + PWA PWABuilder)
+# PronoSport-IA v4 (Validation de Paiements Sécurisée + API-Sports + PWABuilder)
 
-Cette archive corrige l'erreur `Cannot GET /` et le `BUILD_FAILED` lié aux *rewrites* internes du preset Express sur Vercel :
-- **Pas de `vercel.json`** (supprimé pour éviter le conflit avec Vercel CLI).
-- **Fonctions Serverless natives** dans `api/verify-payment.js` et `api/webhooks/payment.js`.
-- **PWA complète à la racine** (`index.html`, `manifest.json`, `sw.js`, `icons/`, `styles.css`, `app.js`).
+## Nouveautés v4
+- `api/_lib/store.js` : stockage persistant compatible **Upstash Redis REST** (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) avec repli mémoire local.
+- `api/verify-payment.js` :
+  - Contrôle anti-doublon persistant (`isTxUsed` / `markTxUsed`).
+  - **USDT BEP20** : vérification du statut on-chain via `BSCSCAN_API_KEY` (+ contrôle destinataire `BEP20_RECEIVE_ADDRESS`).
+  - **Mobile Money** : enregistrement en `PENDING_REVIEW` jusqu'à confirmation par webhook signé.
+- `api/webhooks/payment.js` : vérification de signature HMAC-SHA256 (`PAYMENT_WEBHOOK_SECRET`), idempotence et activation automatique.
+- `api/subscription-status.js` : endpoint GET de synchronisation du statut VIP et de la date d'expiration (`expiresAt`).
+- `sw.js` : mis à jour en `pronosport-ia-v4`.
 
-## Déploiement sur Vercel (1 seul projet)
-1. Remplacez les fichiers de votre dépôt GitHub `kamyeri7-stack/pronosport-ia` (branche `main`) par ceux de cette archive (et supprimez `vercel.json` s'il existe).
-2. Dans Vercel (`pronosport-ia-web`) :
-   - **Settings → General → Root Directory** : laissez **vide** (racine du dépôt).
-   - **Framework Preset** : **Other**.
-   - **Environment Variables** : `API_SPORTS_KEY` et `BSCSCAN_API_KEY`.
-3. Redéployez et vérifiez `https://pronosport-ia-web.vercel.app`.
-4. Collez l'URL dans **PWABuilder** pour générer l'APK Android.
+## Variables d'environnement Vercel
+- `API_SPORTS_KEY` : clé API-Football active.
+- `BSCSCAN_API_KEY` : clé BscScan pour USDT BEP20.
+- `BEP20_RECEIVE_ADDRESS` : votre adresse wallet de réception (optionnel mais recommandé).
+- `PAYMENT_WEBHOOK_SECRET` : secret HMAC pour authentifier le webhook Mobile Money.
+- `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` : persistance production sur Vercel.
