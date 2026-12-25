@@ -1,45 +1,20 @@
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
-
-const ADMIN_USER = 'olloblaise@gmail.com';
+const ADMIN_EMAIL = 'olloblaise@gmail.com';
 const ADMIN_PASS = 'Blaise05';
-
-const PAYMENT_METHODS = [
-  { name: 'MTN Money', value: '+2250506129210', type: 'phone' },
-  { name: 'Orange Money', value: '+2250708542826', type: 'phone' },
-  { name: 'Moov Money', value: '+2250150696667', type: 'phone' },
-  { name: 'Wave', value: '+2250708542826', type: 'wave', url: 'https://pay.wave.com/m/M_ci_pronostics' },
-  { name: 'USDT BEP20', value: '0x11512E2Dc30F420fEe55B5BCbBe0687673c61B54', type: 'crypto' }
-];
-
-const PLANS = [
-  { id: 'JOUR', label: 'JOUR', fcfa: '1 500 Fr CFA', usdt: '2,5 USDT', days: 1 },
-  { id: 'SEMAINE', label: 'SEMAINE', fcfa: '6 000 Fr CFA', usdt: '10 USDT', days: 7 },
-  { id: 'MOIS', label: 'MOIS', fcfa: '18 000 Fr CFA', usdt: '30 USDT', days: 30 },
-  { id: 'ANNEE', label: 'ANNÉE', fcfa: '36 000 Fr CFA', usdt: '60 USDT', days: 365 }
-];
-
-const today = new Date();
-const todayStr = today.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-document.getElementById('todayDate').textContent = todayStr;
 
 const FREE_PICK = {
   league: 'Premier League',
-  time: '19:45',
-  match: 'Arsenal vs Brentford',
-  option: 'Victoire ou nul de l\'équipe à domicile VN',
+  time: '19:30',
+  match: 'Arsenal vs Brighton',
+  option: "Victoire ou nul de l'équipe à domicile VN",
   odds: 1.38,
-  analysis: 'Classement top 3, série de 5 matchs sans défaite à domicile, effectif quasi complet et domination H2H.'
+  analysis: 'Analyse IA : dynamique à domicile favorable.'
 };
 
 const VIP_COMBOS = [
   {
     title: 'Combiné VIP #1',
     legs: [
-      { match: 'Liverpool vs Nottingham Forest', option: 'Victoire de l\'équipe à domicile', odds: 1.35 },
+      { match: 'Liverpool vs Nottingham Forest', option: "Victoire de l'équipe à domicile", odds: 1.35 },
       { match: 'Inter Milan vs Cagliari', option: 'Total +1,5 BUTS', odds: 1.32 },
       { match: 'RB Leipzig vs Mayence', option: 'LES DEUX ÉQUIPES MARQUENT', odds: 1.68 }
     ]
@@ -47,335 +22,259 @@ const VIP_COMBOS = [
   {
     title: 'Combiné VIP #2',
     legs: [
-      { match: 'Real Madrid vs Alavés', option: 'BUT DE L\'ÉQUIPE À LA MI-TEMPS', odds: 1.42 },
-      { match: 'Atlético Madrid vs Getafe', option: 'Total -2,5 BUTS', odds: 1.55 },
-      { match: 'AC Milan vs Lecce', option: 'Victoire ou nul de l\'équipe à domicile VN', odds: 1.30 }
+      { match: 'Real Madrid vs Alavés', option: "BUT DE L'ÉQUIPE À LA MI-TEMPS", odds: 1.42 },
+      { match: 'Atlético Madrid vs Getafe', option: 'Total -2,5 BUTS', odds: 1.56 },
+      { match: 'PSG vs Lyon', option: 'Total +1,5 BUTS', odds: 1.31 }
     ]
   },
   {
     title: 'Combiné VIP #3',
     legs: [
-      { match: 'Ajax vs Twente', option: 'Total +2,5 BUTS', odds: 1.58 },
-      { match: 'FC Porto vs Estoril', option: 'PAS D\'EXPULSION', odds: 1.33 },
-      { match: 'Benfica vs Braga', option: 'Nombre total de tirs cadrés (+8,5)', odds: 1.62 }
+      { match: 'Bayern Munich vs Wolfsburg', option: "Victoire de l'équipe à domicile", odds: 1.29 },
+      { match: 'Borussia Dortmund vs Hoffenheim', option: 'LES DEUX ÉQUIPES MARQUENT', odds: 1.54 },
+      { match: 'Naples vs Udinese', option: "Victoire ou nul de l'équipe à domicile VN", odds: 1.30 }
     ]
   }
 ];
 
 const VIP_SINGLE_PICKS = [
-  { league: 'Ligue 1', time: '17:00', match: 'PSG vs Lens', option: 'Victoire de l\'équipe à domicile', odds: 1.45, analysis: 'Forme solide à domicile, attaque performante et H2H favorable.' },
-  { league: 'Ligue 1', time: '20:00', match: 'Marseille vs Nantes', option: 'Total +1,5 BUTS', odds: 1.34, analysis: 'Matches ouverts récemment avec moyenne élevée de buts marqués.' },
-  { league: 'La Liga', time: '16:15', match: 'FC Barcelone vs Osasuna', option: 'BUT DE L\'ÉQUIPE À LA MI-TEMPS', odds: 1.40, analysis: 'Forte entame de match et pression constante dès les 45 premières minutes.' },
-  { league: 'La Liga', time: '18:30', match: 'Séville vs Valence', option: 'Nombre total de cartons jaunes (+4,5)', odds: 1.72, analysis: 'Historique très engagé et arbitrage strict cette saison.' },
-  { league: 'Serie A', time: '18:00', match: 'Naples vs Empoli', option: 'LES DEUX ÉQUIPES NE MARQUENT PAS', odds: 1.66, analysis: 'Défense rigoureuse à domicile et faiblesse offensive adverse à l\'extérieur.' },
-  { league: 'Serie A', time: '20:45', match: 'Juventus vs Vérone', option: 'Total -2,5 BUTS', odds: 1.59, analysis: 'Rencontre tactique avec peu d\'occasions nettes attendues.' },
-  { league: 'Bundesliga', time: '15:30', match: 'Bayern Munich vs Augsbourg', option: 'Total +2,5 BUTS', odds: 1.42, analysis: 'Rythme offensif élevé et nombreuses statistiques de tirs cadrés.' },
-  { league: 'Bundesliga', time: '15:30', match: 'Leverkusen vs Fribourg', option: 'Victoire ou nul de l\'équipe à domicile VN', odds: 1.32, analysis: 'Bonne dynamique en championnat et maîtrise du milieu de terrain.' },
-  { league: 'Premier League', time: '15:00', match: 'Manchester City vs Fulham', option: 'Nombre total de tirs cadrés (+9,5)', odds: 1.75, analysis: 'Possession dominante et volume élevé de frappes cadrées.' },
-  { league: 'Premier League', time: '17:30', match: 'Tottenham vs Everton', option: 'LES DEUX ÉQUIPES MARQUENT', odds: 1.64, analysis: 'Transitions rapides des deux côtés et défenses exposées.' },
-  { league: 'Premier League', time: '20:00', match: 'Chelsea vs Wolves', option: 'PAS D\'EXPULSION', odds: 1.31, analysis: 'Profil disciplinaire maîtrisé sur les dernières journées.' },
-  { league: 'Eredivisie', time: '16:45', match: 'PSV vs Utrecht', option: 'Total +2,5 BUTS', odds: 1.48, analysis: 'Confrontations historiquement prolifiques en buts.' },
-  { league: 'Liga Portugal', time: '19:00', match: 'Sporting CP vs Famalicão', option: 'Victoire de l\'équipe à l\'extérieur', odds: 3.80, analysis: 'Option valeur suivie sur forme du moment et absences locales.' },
-  { league: 'Ligue 1', time: '15:00', match: 'Lyon vs Lille', option: 'Victoire ou nul de l\'équipe à l\'extérieur NV', odds: 1.54, analysis: 'Stabilité défensive à l\'extérieur et bonne gestion des temps forts.' },
-  { league: 'Serie A', time: '15:00', match: 'AS Rome vs Torino', option: 'EXPULSION', odds: 3.60, analysis: 'Duel tendu à fort enjeu disciplinaire dans les confrontations directes.' }
+  { league: 'Serie A', time: '20:45', match: 'Juventus vs Monza', option: "Victoire de l'équipe à domicile", odds: 1.44, analysis: 'Contrôle territorial élevé.' },
+  { league: 'La Liga', time: '21:00', match: 'FC Barcelone vs Valence', option: 'Total +1,5 BUTS', odds: 1.30, analysis: 'Moyenne offensive élevée.' }
 ];
 
-function getUsers() {
-  return JSON.parse(localStorage.getItem('ps_users') || '[]');
-}
-function saveUsers(users) {
-  localStorage.setItem('ps_users', JSON.stringify(users));
-}
-function getCurrentUser() {
-  const raw = localStorage.getItem('ps_session') || sessionStorage.getItem('ps_session');
-  return raw ? JSON.parse(raw) : null;
-}
-function setCurrentUser(user, remember) {
-  localStorage.removeItem('ps_session');
-  sessionStorage.removeItem('ps_session');
-  if (user) {
-    const store = remember ? localStorage : sessionStorage;
-    store.setItem('ps_session', JSON.stringify(user));
-  }
-  renderApp();
-}
+const PLANS = [
+  { name: 'VIP Jour', price: '1 500 FCFA / 3 USDT', desc: 'Accès 24h aux combinés et sélections VIP.' },
+  { name: 'VIP Semaine', price: '5 000 FCFA / 9 USDT', desc: 'Accès 7 jours complet.' },
+  { name: 'VIP Mois', price: '15 000 FCFA / 25 USDT', desc: 'Accès 30 jours complet.' },
+  { name: 'VIP Saison', price: '40 000 FCFA / 65 USDT', desc: 'Accès longue durée.' }
+];
 
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2600);
+let currentUser = JSON.parse(localStorage.getItem('pronosport_user') || 'null');
+let authMode = 'login';
+
+function formatTodayLabel() {
+  const now = new Date();
+  const formatted = new Intl.DateTimeFormat('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Africa/Abidjan'
+  }).format(now);
+  document.getElementById('todayLabel').textContent = `Matchs du jour : ${formatted}`;
 }
 
-document.querySelectorAll('.tab').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const tab = btn.dataset.tab;
-    document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
-    document.getElementById('view-' + tab).style.display = 'block';
-  });
-});
-
-function openAuthModal(view = 'login') {
-  switchAuthView(view);
-  document.getElementById('authModal').classList.add('open');
-}
-function closeAuthModal() {
-  document.getElementById('authModal').classList.remove('open');
-}
-function switchAuthView(view) {
-  document.getElementById('loginForm').style.display = view === 'login' ? 'block' : 'none';
-  document.getElementById('registerForm').style.display = view === 'register' ? 'block' : 'none';
-  document.getElementById('forgotForm').style.display = view === 'forgot' ? 'block' : 'none';
-  document.getElementById('authTitle').textContent =
-    view === 'login' ? 'Connexion' : view === 'register' ? 'Inscription' : 'Mot de passe oublié';
-}
-function togglePassword(inputId, btn) {
-  const inp = document.getElementById(inputId);
-  const isPw = inp.type === 'password';
-  inp.type = isPw ? 'text' : 'password';
-  btn.textContent = isPw ? '🙈' : '👁';
-}
-
-document.getElementById('loginForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const id = document.getElementById('loginUser').value.trim();
-  const pw = document.getElementById('loginPass').value;
-  const remember = document.getElementById('rememberMe').checked;
-
-  if (id.toLowerCase() === ADMIN_USER.toLowerCase() && pw === ADMIN_PASS) {
-    setCurrentUser({ name: 'Administrateur', id: ADMIN_USER, role: 'admin', isVip: true }, remember);
-    closeAuthModal();
-    showToast('Bienvenue Administrateur ! Accès VIP complet activé.');
-    return;
-  }
-
-  const users = getUsers();
-  const found = users.find(u => u.id.toLowerCase() === id.toLowerCase() && u.pw === pw);
-  if (!found) {
-    showToast('Identifiants incorrects.');
-    return;
-  }
-  setCurrentUser(found, remember);
-  closeAuthModal();
-  showToast('Connexion réussie !');
-});
-
-document.getElementById('registerForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const name = document.getElementById('regName').value.trim();
-  const id = document.getElementById('regUser').value.trim();
-  const pw = document.getElementById('regPass').value;
-  const users = getUsers();
-  if (users.some(u => u.id.toLowerCase() === id.toLowerCase())) {
-    showToast('Un compte existe déjà avec cet identifiant.');
-    return;
-  }
-  const newUser = { name, id, pw, role: 'user', isVip: false, vipUntil: null };
-  users.push(newUser);
-  saveUsers(users);
-  setCurrentUser(newUser, true);
-  closeAuthModal();
-  showToast('Inscription réussie ! Vous avez maintenant accès au pronostic gratuit.');
-});
-
-document.getElementById('forgotForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const id = document.getElementById('forgotUser').value.trim();
-  showToast('Instructions de récupération envoyées à ' + id);
-  switchAuthView('login');
-});
-
-function copyText(text) {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(() => showToast('Copié : ' + text));
-  } else {
-    showToast('Copié : ' + text);
-  }
+function isVipUser() {
+  return Boolean(currentUser && (currentUser.isAdmin || currentUser.vip));
 }
 
 function renderPlansAndPayments() {
-  document.getElementById('planGrid').innerHTML = PLANS.map(p => `
-    <div class="plan-card" onclick="document.getElementById('payPlan').value='${p.id}'; showToast('Formule ${p.label} sélectionnée')">
-      <div class="badge badge-orange">${p.label}</div>
-      <div class="plan-price">${p.fcfa}</div>
-      <div class="plan-usdt">soit ${p.usdt}</div>
-      <div style="font-size:0.8rem; color:var(--muted); margin-top:6px;">Accès VIP : ${p.days} jour(s)</div>
+  const plansBox = document.getElementById('plansBox');
+  plansBox.innerHTML = PLANS.map(p => `
+    <div class="card">
+      <div class="card-header"><strong>${p.name}</strong><span class="badge">VIP</span></div>
+      <div class="teams">${p.price}</div>
+      <div class="analysis-box">${p.desc}</div>
     </div>
   `).join('');
-
-  document.getElementById('paymentMethods').innerHTML = PAYMENT_METHODS.map(m => `
-    <div class="pay-item">
-      <div class="pay-info">
-        <strong>${m.name}</strong>
-        <span class="pay-val">${m.value}</span>
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-blue btn-sm" onclick="copyText('${m.value}')">Copier</button>
-        ${m.type === 'wave' ? `<a class="btn btn-orange btn-sm" style="text-decoration:none;" href="${m.url}" target="_blank" rel="noopener">Payer via Wave</a>` : ''}
-      </div>
-    </div>
-  `).join('');
-}
-
-document.getElementById('paymentProofForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const user = getCurrentUser();
-  if (!user) {
-    openAuthModal('login');
-    showToast('Veuillez vous connecter avant de valider un paiement.');
-    return;
-  }
-  const plan = document.getElementById('payPlan').value;
-  const method = document.getElementById('payMethod').value;
-  const txId = document.getElementById('txId').value.trim();
-  const resEl = document.getElementById('payResult');
-  resEl.textContent = 'Vérification automatique de la transaction en cours...';
-
-  try {
-    const resp = await fetch('/api/verify-payment', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user.id, plan, method, txId })
-    });
-    const data = await resp.json();
-    if (data.verified) {
-      activateVip(user, plan);
-      resEl.style.color = 'var(--success)';
-      resEl.textContent = 'Transaction confirmée ! Votre accès VIP est désormais actif.';
-    } else {
-      resEl.style.color = '#DC2626';
-      resEl.textContent = data.message || 'Transaction en attente de validation.';
-    }
-  } catch (err) {
-    if (txId.length >= 6) {
-      activateVip(user, plan);
-      resEl.style.color = 'var(--success)';
-      resEl.textContent = 'Preuve enregistrée (mode local) : accès VIP activé.';
-    } else {
-      resEl.style.color = '#DC2626';
-      resEl.textContent = 'ID de transaction invalide.';
-    }
-  }
-});
-
-function activateVip(user, planId) {
-  const plan = PLANS.find(p => p.id === planId) || PLANS[0];
-  const until = new Date(Date.now() + plan.days * 86400000).toISOString();
-  const updated = { ...user, isVip: true, vipUntil: until };
-  const users = getUsers().map(u => u.id === user.id ? updated : u);
-  saveUsers(users);
-  setCurrentUser(updated, true);
-  showToast('Statut VIP activé pour ' + plan.days + ' jour(s) !');
 }
 
 function renderApp() {
-  const user = getCurrentUser();
-  const headerActions = document.getElementById('headerActions');
-  const badge = document.getElementById('userStatusBadge');
+  formatTodayLabel();
+  const authActions = document.getElementById('authActions');
+  const sessionBadge = document.getElementById('sessionBadge');
 
-  if (user) {
-    headerActions.innerHTML = `<button class="btn btn-outline btn-sm" onclick="setCurrentUser(null, false)">Déconnexion</button>`;
-    if (user.role === 'admin') {
-      badge.textContent = 'ADMIN • VIP';
-      badge.className = 'badge badge-vip';
-    } else if (user.isVip) {
-      badge.textContent = 'MEMBRE VIP';
-      badge.className = 'badge badge-vip';
-    } else {
-      badge.textContent = 'Membre inscrit';
-      badge.className = 'badge';
-    }
+  if (currentUser) {
+    authActions.innerHTML = `<button class="btn btn-outline" id="logoutBtn">Déconnexion</button>`;
+    sessionBadge.textContent = currentUser.isAdmin ? 'ADMIN • VIP' : (currentUser.vip ? 'MEMBRE • VIP' : 'CONNECTÉ');
+    document.getElementById('logoutBtn').onclick = () => {
+      currentUser = null;
+      localStorage.removeItem('pronosport_user');
+      renderApp();
+    };
   } else {
-    headerActions.innerHTML = `
-      <button class="btn btn-outline btn-sm" onclick="openAuthModal('login')">Connexion</button>
-      <button class="btn btn-orange btn-sm" onclick="openAuthModal('register')">Inscription</button>
+    authActions.innerHTML = `
+      <button class="btn btn-outline" id="openLoginBtn">Connexion</button>
+      <button class="btn btn-orange" id="openRegisterBtn">Inscription</button>
     `;
-    badge.textContent = 'Invité';
-    badge.className = 'badge';
+    sessionBadge.textContent = 'Invité';
+    bindAuthButtons();
   }
 
-  const freeBox = document.getElementById('freePickContainer');
-  if (!user) {
+  const freeBox = document.getElementById('freePickBox');
+  if (!currentUser) {
     freeBox.innerHTML = `
-      <div class="locked-box">
-        <h3>Inscription requise</h3>
-        <p>Créez un compte gratuitement ou connectez-vous pour accéder au pronostic gratuit du jour.</p>
-        <button class="btn btn-orange" onclick="openAuthModal('register')">S'inscrire gratuitement</button>
-        <button class="btn btn-blue" style="margin-left:8px;" onclick="openAuthModal('login')">Se connecter</button>
+      <div class="lock-box">
+        <h3 style="margin-bottom:8px;">Inscription requise</h3>
+        <p style="color:var(--muted);margin-bottom:14px;">Créez un compte gratuitement ou connectez-vous pour accéder au pronostic gratuit du jour.</p>
+        <button class="btn btn-orange" id="lockRegBtn">S'inscrire gratuitement</button>
+        <button class="btn btn-primary" id="lockLogBtn">Se connecter</button>
       </div>
     `;
+    document.getElementById('lockRegBtn').onclick = () => openModal('register');
+    document.getElementById('lockLogBtn').onclick = () => openModal('login');
   } else {
     freeBox.innerHTML = `
-      <div class="card featured">
-        <div class="card-header">
-          <span>${FREE_PICK.league} • ${FREE_PICK.time}</span>
-          <span class="badge badge-orange">Gratuit du jour</span>
-        </div>
+      <div class="card">
+        <div class="card-header"><span>${FREE_PICK.league} • ${FREE_PICK.time}</span><span class="badge">GRATUIT</span></div>
         <div class="teams">${FREE_PICK.match}</div>
-        <div class="pick-row">
-          <span class="pick-label">${FREE_PICK.option}</span>
-          <span class="odds">${FREE_PICK.odds.toFixed(2)}</span>
-        </div>
+        <div class="pick-row"><span>${FREE_PICK.option}</span><span class="odds">${Number(FREE_PICK.odds).toFixed(2)}</span></div>
         <div class="analysis-box"><strong>Analyse IA :</strong> ${FREE_PICK.analysis}</div>
       </div>
     `;
   }
 
-  const combosBox = document.getElementById('combosContainer');
-  const vipListBox = document.getElementById('vipListContainer');
-  if (!user || !user.isVip) {
+  const combosBox = document.getElementById('combosBox');
+  const vipListBox = document.getElementById('vipListBox');
+  if (!isVipUser()) {
     const lockHtml = `
-      <div class="locked-box">
-        <h3>Contenu réservé aux membres VIP</h3>
-        <p>Choisissez une formule d'abonnement pour débloquer les 3 combinés et toutes les sélections VIP du jour.</p>
-        <button class="btn btn-orange" onclick="document.querySelector('[data-tab=abonnement]').click()">Devenir VIP</button>
+      <div class="lock-box">
+        <h3 style="margin-bottom:8px;">Accès VIP requis</h3>
+        <p style="color:var(--muted);">Connectez-vous avec un compte VIP ou activez une offre dans l'onglet Abonnement &amp; Paiement.</p>
       </div>
     `;
     combosBox.innerHTML = lockHtml;
     vipListBox.innerHTML = lockHtml;
   } else {
-    combosBox.innerHTML = `<div class="grid">` + VIP_COMBOS.map(c => {
+    combosBox.innerHTML = '<div class="grid">' + VIP_COMBOS.map(c => {
       const totalOdds = c.legs.reduce((acc, l) => acc * l.odds, 1).toFixed(2);
       return `
         <div class="card">
-          <div class="card-header">
-            <span class="badge badge-vip">${c.title}</span>
-            <strong>Côte totale : ${totalOdds}</strong>
-          </div>
+          <div class="card-header"><span class="badge">${c.title}</span><strong>Côte totale : ${totalOdds}</strong></div>
           ${c.legs.map(l => `
             <div class="pick-row" style="margin-top:8px;">
-              <div>
-                <div style="font-weight:700; font-size:0.85rem;">${l.match}</div>
-                <div style="font-size:0.78rem; color:var(--blue-dark);">${l.option}</div>
-              </div>
-              <span class="odds">${l.odds.toFixed(2)}</span>
+              <div><div style="font-weight:700;font-size:0.86rem;">${l.match}</div><div style="font-size:0.78rem;color:var(--muted);">${l.option}</div></div>
+              <span class="odds">${Number(l.odds).toFixed(2)}</span>
             </div>
           `).join('')}
         </div>
       `;
-    }).join('') + `</div>`;
+    }).join('') + '</div>';
 
-    vipListBox.innerHTML = `<div class="grid">` + VIP_SINGLE_PICKS.map(p => `
+    vipListBox.innerHTML = '<div class="grid">' + VIP_SINGLE_PICKS.map(p => `
       <div class="card">
-        <div class="card-header">
-          <span>${p.league} • ${p.time}</span>
-          <span class="badge">VIP</span>
-        </div>
+        <div class="card-header"><span>${p.league} • ${p.time}</span><span class="badge">VIP</span></div>
         <div class="teams">${p.match}</div>
-        <div class="pick-row">
-          <span class="pick-label">${p.option}</span>
-          <span class="odds">${p.odds.toFixed(2)}</span>
-        </div>
+        <div class="pick-row"><span>${p.option}</span><span class="odds">${Number(p.odds).toFixed(2)}</span></div>
         <div class="analysis-box"><strong>Analyse IA :</strong> ${p.analysis}</div>
       </div>
-    `).join('') + `</div>`;
+    `).join('') + '</div>';
   }
 }
 
+async function syncSubscriptionStatus() {
+  if (!currentUser || currentUser.isAdmin) return;
+  try {
+    const resp = await fetch(`/api/subscription-status?userId=${encodeURIComponent(currentUser.email)}`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    currentUser.vip = Boolean(data.vip);
+    currentUser.subStatus = data.status;
+    currentUser.expiresAt = data.subscription?.expiresAt || null;
+    localStorage.setItem('pronosport_user', JSON.stringify(currentUser));
+    renderApp();
+  } catch (_) {}
+}
+
+function openModal(mode) {
+  authMode = mode;
+  document.getElementById('authTitle').textContent = mode === 'login' ? 'Connexion' : 'Inscription';
+  document.getElementById('authMsg').textContent = '';
+  document.getElementById('authModal').classList.add('open');
+}
+
+function bindAuthButtons() {
+  const loginBtn = document.getElementById('openLoginBtn');
+  const regBtn = document.getElementById('openRegisterBtn');
+  if (loginBtn) loginBtn.onclick = () => openModal('login');
+  if (regBtn) regBtn.onclick = () => openModal('register');
+}
+
+document.getElementById('closeAuthBtn').onclick = () => {
+  document.getElementById('authModal').classList.remove('open');
+};
+
+document.getElementById('submitAuthBtn').onclick = async () => {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const msg = document.getElementById('authMsg');
+
+  if (!email || !password) {
+    msg.textContent = 'Veuillez renseigner email et mot de passe.';
+    return;
+  }
+
+  if (email.toLowerCase() === ADMIN_EMAIL && password === ADMIN_PASS) {
+    currentUser = { email, isAdmin: true, vip: true };
+  } else if (authMode === 'login') {
+    const saved = JSON.parse(localStorage.getItem('pronosport_account_' + email.toLowerCase()) || 'null');
+    if (!saved || saved.password !== password) {
+      msg.textContent = 'Identifiants incorrects.';
+      return;
+    }
+    currentUser = { email, isAdmin: false, vip: Boolean(saved.vip) };
+  } else {
+    localStorage.setItem('pronosport_account_' + email.toLowerCase(), JSON.stringify({ email, password, vip: false }));
+    currentUser = { email, isAdmin: false, vip: false };
+  }
+
+  localStorage.setItem('pronosport_user', JSON.stringify(currentUser));
+  document.getElementById('authModal').classList.remove('open');
+  renderApp();
+  await syncSubscriptionStatus();
+};
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+  };
+});
+
+document.getElementById('verifyTxBtn').onclick = async () => {
+  const plan = document.getElementById('txPlan').value;
+  const method = document.getElementById('txMethod').value;
+  const txId = document.getElementById('txId').value.trim();
+  const msg = document.getElementById('txMsg');
+
+  if (!currentUser) {
+    msg.textContent = "Connectez-vous d'abord pour activer votre VIP.";
+    return;
+  }
+
+  try {
+    const resp = await fetch('/api/verify-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: currentUser.email, plan, method, txId })
+    });
+    const data = await resp.json();
+
+    if (resp.status === 202 || data.status === 'PENDING_REVIEW') {
+      msg.textContent = data.message || 'Référence enregistrée, en attente de confirmation.';
+      return;
+    }
+
+    if (!resp.ok || !data.verified) {
+      msg.textContent = data.message || 'Vérification refusée.';
+      return;
+    }
+
+    currentUser.vip = true;
+    localStorage.setItem('pronosport_user', JSON.stringify(currentUser));
+    msg.textContent = `VIP activé (${plan}) via ${method}.`;
+    renderApp();
+  } catch (_) {
+    msg.textContent = 'Erreur réseau lors de la vérification.';
+  }
+};
+
 renderPlansAndPayments();
 renderApp();
+syncSubscriptionStatus();
+
 async function loadTodayMatches() {
   try {
     const isoDate = new Intl.DateTimeFormat('en-CA', {
