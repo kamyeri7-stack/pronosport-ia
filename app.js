@@ -278,28 +278,24 @@ function onAuthSubmit(e) {
 async function submitPaymentProof(planId, channelId, reference) {
   const plan = PLANS.find((p) => p.id === planId) || PLANS[0];
   const channel = PAYMENT_CHANNELS.find((c) => c.id === channelId) || PAYMENT_CHANNELS[0];
-  const cleanRef = String(reference || '').trim();
+  const cleanTx = String(reference || '').trim();
 
-  if (cleanRef.length < 5) {
-    paymentFeedback = 'Référence ou hash de transaction invalide (minimum 5 caractères).';
+  if (!cleanTx) {
+    paymentFeedback = 'Veuillez saisir la référence de transaction ou le hash.';
     renderApp();
     return;
   }
 
   const email = currentUser?.email || 'invite@pronosport-ia.local';
   const payload = {
-    email,
-    planId: plan.id,
-    planName: plan.name,
-    days: plan.days,
-    amountFcfa: plan.priceFcfa,
-    amountUsdt: plan.priceUsdt,
-    channelId: channel.id,
-    reference: cleanRef
+    userId: email,
+    plan: plan.name,
+    method: channel.id === 'usdt_bep20' ? 'USDT BEP20' : channel.label,
+    txId: cleanTx
   };
 
-  let verified = false;
-  let message = 'Paiement enregistré.';
+  let data = null;
+  let statusCode = 0;
 
   try {
     const res = await fetch('/api/verify-payment', {
@@ -307,26 +303,26 @@ async function submitPaymentProof(planId, channelId, reference) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    if (res.ok && data && data.verified) {
-      verified = true;
-      message = data.message || 'Paiement vérifié par le serveur : VIP activé.';
-    } else {
-      message = data?.message || 'Vérification serveur en attente.';
-    }
+    statusCode = res.status;
+    data = await res.json();
   } catch (_) {
-    // Repli local si l'endpoint n'est pas encore déployé
-    verified = /^(TX|WAVE|OM|MTN|MOOV|0X)[A-Z0-9_-]{4,}$/i.test(cleanRef);
-    message = verified
-      ? 'Format vérifié localement : VIP activé (pensez à déployer /api/verify-payment).'
-      : 'Référence non reconnue côté serveur.';
+    paymentFeedback = 'Impossible de joindre le serveur de vérification. Réessayez.';
+    renderApp();
+    return;
   }
 
   const history = readJson(STORAGE_KEYS.payments, []);
-  history.unshift({ ...payload, verified, message, createdAt: new Date().toISOString() });
+  history.unshift({
+    ...payload,
+    statusCode,
+    verified: Boolean(data?.verified),
+    status: data?.status || (data?.verified ? 'VERIFIED' : 'FAILED'),
+    message: data?.message || '',
+    createdAt: new Date().toISOString()
+  });
   writeJson(STORAGE_KEYS.payments, history.slice(0, 30));
 
-  if (verified) {
+  if (statusCode === 200 && data?.verified) {
     const expiresAt = Date.now() + plan.days * 24 * 60 * 60 * 1000;
     const accounts = readJson(STORAGE_KEYS.accounts, {});
     if (accounts[email]) {
@@ -341,11 +337,16 @@ async function submitPaymentProof(planId, channelId, reference) {
       vipExpiresAt: expiresAt,
       plan: plan.name
     });
+    paymentFeedback = data.message || 'Paiement vérifié : accès VIP activé.';
+  } else if (statusCode === 202 || data?.status === 'PENDING_REVIEW') {
+    paymentFeedback = data?.message || 'Transaction enregistrée en attente de vérification.';
+  } else {
+    paymentFeedback = data?.message || 'Vérification refusée.';
   }
 
-  paymentFeedback = message;
   renderApp();
-}
+  
+  };
 
 function buildCombosFromMatches(matches) {
   const pool = (matches || [])
