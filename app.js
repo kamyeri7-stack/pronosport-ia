@@ -9,11 +9,11 @@ const STORAGE_KEYS = {
 };
 
 const PAYMENT_CHANNELS = [
-  { id: 'orange_ci', label: 'Orange Money CI', target: '+225 07 00 00 00 00', kind: 'mobile' },
-  { id: 'mtn_ci', label: 'MTN MoMo CI', target: '+225 05 00 00 00 00', kind: 'mobile' },
-  { id: 'moov_ci', label: 'Moov Money CI', target: '+225 01 00 00 00 00', kind: 'mobile' },
+  { id: 'orange_ci', label: 'Orange Money CI', target: '+225 07 08 54 28 26', kind: 'mobile' },
+  { id: 'mtn_ci', label: 'MTN MoMo CI', target: '+225 05 06 12 92 10', kind: 'mobile' },
+  { id: 'moov_ci', label: 'Moov Money CI', target: '+225 01 50 69 66 67', kind: 'mobile' },
   { id: 'wave_ci', label: 'Wave CI', target: 'https://pay.wave.com/m/pronosport-ia', kind: 'wave' },
-  { id: 'usdt_bep20', label: 'USDT (BEP20)', target: '0x0000000000000000000000000000000000000000', kind: 'crypto' }
+  { id: 'usdt_bep20', label: 'USDT (BEP20)', target: '0x11512E2Dc30F420fEe55B5BCbBe0687673c61B54', kind: 'crypto' }
 ];
 
 const PLANS = [
