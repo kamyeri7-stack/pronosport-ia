@@ -88,3 +88,35 @@ body {
 .field label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
 .field input, .field select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; }
 .msg { margin-top: 10px; font-size: 0.86rem; font-weight: 600; }
+
+.match-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  opacity: 0.85;
+  margin-bottom: 6px;
+}
+
+.status-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.badge-won {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.badge-lost {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.badge-neutral {
+  background: #e2e8f0;
+  color: #0f172a;
+}
