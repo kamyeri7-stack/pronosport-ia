@@ -29,6 +29,7 @@
       <button class="tab" data-tab="combos">Combinés VIP</button>
       <button class="tab" data-tab="vip">Sélections VIP</button>
       <button class="tab" data-tab="plans">Abonnement &amp; Paiement</button>
+      <button class="tab" data-tab="history">Historique (J-1)</button>
     </div>
 
     <section class="panel active" id="panel-home">
@@ -78,8 +79,11 @@
         <div class="msg" id="txMsg"></div>
       </div>
     </section>
-  </main>
-
+<section class="panel" id="panel-history">
+  <h2 style="margin-bottom:12px;">Résultats de la veille (J-1)</h2>
+  <div id="fixturesContainer" class="grid"></div>
+</section>
+  <main>
   <div class="modal-backdrop" id="authModal">
     <div class="modal">
       <h3 id="authTitle" style="margin-bottom:12px;">Connexion</h3>
@@ -107,5 +111,23 @@
       });
     }
   </script>
+    <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const historyTab = document.querySelector('.tab[data-tab="history"]');
+    if (historyTab) {
+      historyTab.addEventListener('click', () => {
+        document.querySelectorAll('.tabs .tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        historyTab.classList.add('active');
+        const panel = document.getElementById('panel-history');
+        if (panel) panel.classList.add('active');
+        if (typeof window.switchPronoScope === 'function') {
+          window.switchPronoScope('yesterday');
+        }
+      });
+    }
+  });
+</script>
+
 </body>
 </html>
