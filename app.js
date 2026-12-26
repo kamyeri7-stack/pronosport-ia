@@ -47,10 +47,10 @@ const DEFAULT_VIP_SINGLE_PICKS = [
 ];
 
 const PLANS = [
-  { name: 'VIP Jour', price: '1 500 FCFA / 3 USDT', desc: 'Accès 24h aux combinés et sélections VIP.' },
-  { name: 'VIP Semaine', price: '5 000 FCFA / 9 USDT', desc: 'Accès 7 jours complet.' },
-  { name: 'VIP Mois', price: '15 000 FCFA / 25 USDT', desc: 'Accès 30 jours complet.' },
-  { name: 'VIP Saison', price: '40 000 FCFA / 65 USDT', desc: 'Accès longue durée.' }
+  { name: 'VIP Jour', price: '1 500 FCFA / 3 USDT', desc: 'Accès 24h aux combinés et sélections VIP (Orange CI, MTN CI, Moov CI, Wave CI, USDT BEP20).' },
+  { name: 'VIP Semaine', price: '5 000 FCFA / 9 USDT', desc: 'Accès 7 jours complet aux combinés et sélections VIP.' },
+  { name: 'VIP Mois', price: '15 000 FCFA / 25 USDT', desc: 'Accès 30 jours complet aux combinés et sélections VIP.' },
+  { name: 'VIP Saison', price: '40 000 FCFA / 65 USDT', desc: 'Accès longue durée à toutes les analyses VIP.' }
 ];
 
 const HISTORY_DEMO = [
@@ -71,7 +71,6 @@ let authMode = 'login';
 let freePick = { ...DEFAULT_FREE_PICK };
 let vipCombos = DEFAULT_VIP_COMBOS.map((c) => ({ ...c, legs: [...c.legs] }));
 let vipSinglePicks = [...DEFAULT_VIP_SINGLE_PICKS];
-let todayMatchesCache = [];
 let historyMatchesCache = [];
 let historySummaryCache = null;
 
@@ -148,53 +147,66 @@ function saveAccounts(accounts) {
 function setCurrentUser(user) {
   currentUser = user;
   try {
-    if (user) {
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(USER_STORAGE_KEY);
-    }
+    if (user) localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    else localStorage.removeItem(USER_STORAGE_KEY);
   } catch (_) {}
   renderApp();
 }
 
+function ensureAuthModal() {
+  let modal = document.getElementById('authModal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'authModal';
+  modal.style.cssText = [
+    'position:fixed',
+    'inset:0',
+    'background:rgba(15,23,42,0.65)',
+    'display:none',
+    'align-items:center',
+    'justify-content:center',
+    'padding:16px',
+    'z-index:9999'
+  ].join(';');
+
+  modal.innerHTML = `
+    <div style="background:#fff;color:#0f172a;width:100%;max-width:380px;border-radius:14px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,0.25);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong id="authModalTitle" style="font-size:17px;">Connexion</strong>
+        <button type="button" id="closeAuthModalBtn" style="border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:6px 10px;cursor:pointer;">Fermer</button>
+      </div>
+      <form id="authForm" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="email" id="authEmail" placeholder="Adresse e-mail" required style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;" />
+        <input type="password" id="authPassword" placeholder="Mot de passe" required style="padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;" />
+        <div id="authError" style="color:#dc2626;font-size:13px;min-height:18px;"></div>
+        <button type="submit" id="authSubmitBtn" style="background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:11px;font-weight:600;font-size:15px;cursor:pointer;">Valider</button>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+  document.getElementById('closeAuthModalBtn').addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+  document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+
+  return modal;
+}
+
 function openAuthModal(mode = 'login') {
   authMode = mode;
-  let modal = document.getElementById('authModal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'authModal';
-    modal.className = 'modal-backdrop';
-    modal.innerHTML = `
-      <div class="modal-card">
-        <div class="card-header">
-          <strong id="authModalTitle">Connexion</strong>
-          <button type="button" id="closeAuthModalBtn" class="btn-secondary">Fermer</button>
-        </div>
-        <form id="authForm" class="auth-form">
-          <input type="email" id="authEmail" placeholder="Adresse e-mail" required />
-          <input type="password" id="authPassword" placeholder="Mot de passe" required />
-          <div id="authError" class="error-text"></div>
-          <button type="submit" id="authSubmitBtn" class="btn-primary">Valider</button>
-        </form>
-      </div>
-    `;
-    document.body.appendChild(modal);
-
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.classList.remove('open');
-    });
-    document.getElementById('closeAuthModalBtn').addEventListener('click', () => {
-      modal.classList.remove('open');
-    });
-    document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
-  }
-
+  const modal = ensureAuthModal();
   document.getElementById('authModalTitle').textContent =
-    authMode === 'register' ? 'Créer un compte gratuit' : 'Connexion';
+    mode === 'register' ? 'Créer un compte gratuit' : 'Connexion';
   document.getElementById('authSubmitBtn').textContent =
-    authMode === 'register' ? "S'inscrire" : 'Se connecter';
+    mode === 'register' ? "S'inscrire" : 'Se connecter';
   document.getElementById('authError').textContent = '';
-  modal.classList.add('open');
+  modal.style.display = 'flex';
 }
 
 function handleAuthSubmit(e) {
@@ -209,7 +221,7 @@ function handleAuthSubmit(e) {
   }
 
   if (email === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASS) {
-    document.getElementById('authModal').classList.remove('open');
+    document.getElementById('authModal').style.display = 'none';
     setCurrentUser({ email, isAdmin: true, vip: true, plan: 'ADMIN • VIP' });
     return;
   }
@@ -222,7 +234,7 @@ function handleAuthSubmit(e) {
     }
     accounts[email] = { email, password, vip: false, plan: 'Gratuit' };
     saveAccounts(accounts);
-    document.getElementById('authModal').classList.remove('open');
+    document.getElementById('authModal').style.display = 'none';
     setCurrentUser({ email, isAdmin: false, vip: false, plan: 'Gratuit' });
     return;
   }
@@ -233,13 +245,8 @@ function handleAuthSubmit(e) {
     return;
   }
 
-  document.getElementById('authModal').classList.remove('open');
-  setCurrentUser({
-    email,
-    isAdmin: false,
-    vip: Boolean(existing.vip),
-    plan: existing.plan || 'Gratuit'
-  });
+  document.getElementById('authModal').style.display = 'none';
+  setCurrentUser({ email, isAdmin: false, vip: Boolean(existing.vip), plan: existing.plan || 'Gratuit' });
 }
 
 function buildCombosFromMatches(matches) {
@@ -256,39 +263,64 @@ function buildCombosFromMatches(matches) {
     }));
 
   if (eligible.length < 3) {
-    return DEFAULT_VIP_COMBOS.map((combo) => {
-      const legs = (combo.legs || [])
+    return DEFAULT_VIP_COMBOS.map((combo) => ({
+      title: combo.title,
+      legs: (combo.legs || [])
         .filter((l) => !isBlockedMarket(l.option || l.market || ''))
         .map((l) => ({
           ...l,
           match: formatMatchLabel(l),
           option: sanitizePickMarket(l.option || l.market || 'Total +1,5 BUTS'),
           odds: normalizeOdds(l.odds, 1.38)
-        }));
-      return { title: combo.title, legs };
-    });
+        }))
+    }));
   }
 
   const combos = [];
-  const usedMatches = new Set();
+  const used = new Set();
   for (let i = 0; i < 3; i++) {
     const legs = [];
     for (const item of eligible) {
       if (legs.length >= 3) break;
-      if (usedMatches.has(item.match) && eligible.length >= 9) continue;
       if (legs.some((l) => l.match === item.match)) continue;
-      usedMatches.add(item.match);
+      if (used.has(item.match) && eligible.length >= 9) continue;
+      used.add(item.match);
       legs.push(item);
-    }
-    if (legs.length < 3) {
-      for (const item of eligible) {
-        if (legs.length >= 3) break;
-        if (!legs.some((l) => l.match === item.match)) legs.push(item);
-      }
     }
     combos.push({ title: `Combiné VIP #${i + 1}`, legs });
   }
   return combos;
+}
+
+function ensureDynamicContainer() {
+  let host = document.getElementById('pronoDynamicHost');
+  if (host) return host;
+
+  const tabsEl = document.querySelector('.tabs') || document.querySelector('[data-tab]')?.parentElement;
+  host = document.createElement('div');
+  host.id = 'pronoDynamicHost';
+  host.style.marginTop = '14px';
+
+  if (tabsEl && tabsEl.parentElement) {
+    tabsEl.insertAdjacentElement('afterend', host);
+  } else {
+    document.body.appendChild(host);
+  }
+  return host;
+}
+
+function hideStaticHomeBlocks(shouldHide) {
+  const staticHeading = Array.from(document.querySelectorAll('h1, h2, h3'))
+    .find((el) => /pronostic gratuit du jour/i.test(el.textContent || ''));
+  if (staticHeading) {
+    staticHeading.style.display = shouldHide ? 'none' : '';
+    const nextBox = staticHeading.nextElementSibling;
+    if (nextBox && !nextBox.id && nextBox.id !== 'pronoDynamicHost') {
+      nextBox.style.display = shouldHide ? 'none' : '';
+    }
+  }
+  const freeBox = document.getElementById('freePickBox') || document.getElementById('homeSection');
+  if (freeBox) freeBox.style.display = shouldHide ? 'none' : '';
 }
 
 function renderAuthActions() {
@@ -311,31 +343,10 @@ function renderAuthActions() {
 function renderUserBadge() {
   const badge = document.getElementById('userStatusBadge') || document.querySelector('.status-pill');
   if (!badge) return;
-  if (!currentUser) {
-    badge.textContent = 'Invité';
-  } else if (currentUser.isAdmin) {
-    badge.textContent = 'ADMIN • VIP';
-  } else if (currentUser.vip) {
-    badge.textContent = 'VIP ACTIF';
-  } else {
-    badge.textContent = 'Membre';
-  }
-}
-
-function renderPlansAndPayments() {
-  const plansBox = document.getElementById('plansBox');
-  if (!plansBox) return;
-
-  plansBox.innerHTML = PLANS.map((p) => `
-    <div class="card">
-      <div class="card-header">
-        <strong>${p.name}</strong>
-        <span class="badge">VIP</span>
-      </div>
-      <div class="teams">${p.price}</div>
-      <div class="analysis-box">${p.desc}</div>
-    </div>
-  `).join('');
+  if (!currentUser) badge.textContent = 'Invité';
+  else if (currentUser.isAdmin) badge.textContent = 'ADMIN • VIP';
+  else if (currentUser.vip) badge.textContent = 'VIP ACTIF';
+  else badge.textContent = 'Membre';
 }
 
 function renderMatchRow(item, isHistory = false) {
@@ -351,13 +362,9 @@ function renderMatchRow(item, isHistory = false) {
   let badgeHtml = `<span class="badge">${oddsVal}</span>`;
   if (isHistory) {
     const status = String(item.resultStatus || '').toUpperCase();
-    if (status === 'WON') {
-      badgeHtml = `<span class="status-badge badge-won">Gagné${scoreText ? ` (${scoreText})` : ''}</span>`;
-    } else if (status === 'LOST') {
-      badgeHtml = `<span class="status-badge badge-lost">Perdu${scoreText ? ` (${scoreText})` : ''}</span>`;
-    } else {
-      badgeHtml = `<span class="status-badge badge-neutral">${scoreText || time}</span>`;
-    }
+    if (status === 'WON') badgeHtml = `<span class="status-badge badge-won">Gagné${scoreText ? ` (${scoreText})` : ''}</span>`;
+    else if (status === 'LOST') badgeHtml = `<span class="status-badge badge-lost">Perdu${scoreText ? ` (${scoreText})` : ''}</span>`;
+    else badgeHtml = `<span class="status-badge badge-neutral">${scoreText || time}</span>`;
   }
 
   return `
@@ -372,172 +379,166 @@ function renderMatchRow(item, isHistory = false) {
   `;
 }
 
-function renderCombosSection(combosBox) {
-  if (!combosBox) return;
-  if (!isVipUser()) {
-    combosBox.innerHTML = `
-      <div class="card locked-card">
-        <h3>Accès VIP requis</h3>
-        <p>Connectez-vous avec un compte VIP ou Admin pour consulter les combinés du jour.</p>
-      </div>
-    `;
-    return;
-  }
+function renderActiveTabContent() {
+  const host = ensureDynamicContainer();
+  const isHome = activeTab === 'home';
+  hideStaticHomeBlocks(!isHome);
 
-  const normalizedCombos = (vipCombos || []).map((combo, idx) => {
-    const cleanLegs = (combo.legs || [])
-      .filter((leg) => !isBlockedMarket(leg.option || leg.market || leg.pickMarket || ''))
-      .map((leg) => ({
-        ...leg,
-        match: formatMatchLabel(leg),
-        option: sanitizePickMarket(leg.option || leg.market || leg.pickMarket || 'Total +1,5 BUTS'),
-        odds: normalizeOdds(leg.odds, 1.38)
-      }));
-
-    const totalOdds = cleanLegs.reduce((acc, leg) => acc * leg.odds, 1);
-    return {
-      title: combo.title || `Combiné VIP #${idx + 1}`,
-      legs: cleanLegs,
-      totalOdds: cleanLegs.length ? totalOdds.toFixed(2) : '—'
-    };
-  });
-
-  combosBox.innerHTML = `
-    <h3>${normalizedCombos.length} Combinés VIP du Jour</h3>
-    ${normalizedCombos.map((combo) => `
-      <div class="card combo-card">
-        <div class="card-header">
-          <span class="badge">${combo.title}</span>
-          <span>Côte totale : ${combo.totalOdds}</span>
-        </div>
-        ${combo.legs.map((leg) => `
-          <div class="combo-leg">
-            <div class="combo-leg-info">
-              <strong>${leg.match}</strong>
-              <div class="muted">${leg.option}</div>
-            </div>
-            <span class="badge">${leg.odds.toFixed(2)}</span>
+  if (isHome) {
+    if (!currentUser) {
+      host.innerHTML = `
+        <h3>Pronostic Gratuit du Jour</h3>
+        <div class="card locked-card">
+          <h4>Inscription requise</h4>
+          <p>Créez un compte gratuitement ou connectez-vous pour accéder au pronostic gratuit du jour.</p>
+          <div class="actions-row">
+            <button type="button" id="gateRegisterBtn" class="btn-orange">S'inscrire gratuitement</button>
+            <button type="button" id="gateLoginBtn" class="btn-primary">Se connecter</button>
           </div>
-        `).join('')}
-      </div>
-    `).join('')}
-  `;
-}
+        </div>
+      `;
+      document.getElementById('gateRegisterBtn')?.addEventListener('click', () => openAuthModal('register'));
+      document.getElementById('gateLoginBtn')?.addEventListener('click', () => openAuthModal('login'));
+      return;
+    }
 
-function renderVipPicksSection(vipBox) {
-  if (!vipBox) return;
-  if (!isVipUser()) {
-    vipBox.innerHTML = `
-      <div class="card locked-card">
-        <h3>Sélections VIP réservées</h3>
-        <p>Activez un abonnement VIP pour accéder aux sélections détaillées.</p>
-      </div>
-    `;
-    return;
-  }
-
-  const picks = (vipSinglePicks || []).filter((p) => !isBlockedMarket(p.pickMarket || p.option || ''));
-  vipBox.innerHTML = `
-    <h3>${picks.length} Sélections VIP du Jour</h3>
-    ${picks.map((p) => `
+    const pick = freePick || DEFAULT_FREE_PICK;
+    host.innerHTML = `
+      <h3>Pronostic Gratuit du Jour</h3>
       <div class="card">
         <div class="card-header">
-          <span>${p.leagueName || 'Football'} • ${p.kickoffTime || '--:--'}</span>
-          <span class="badge">${normalizeOdds(p.odds, 1.36).toFixed(2)}</span>
+          <span>${pick.leagueName || 'Premier League'} • ${pick.kickoffTime || '19:30'}</span>
+          <span class="badge">GRATUIT</span>
         </div>
-        <div class="teams"><strong>${formatMatchLabel(p)}</strong></div>
-        <div>${sanitizePickMarket(p.pickMarket || p.option)}</div>
-        ${p.analysis ? `<div class="analysis-box">Analyse IA : ${p.analysis}</div>` : ''}
-      </div>
-    `).join('')}
-  `;
-}
-
-function renderHomeSection(homeBox) {
-  if (!homeBox) return;
-  if (!currentUser) {
-    homeBox.innerHTML = `
-      <h3>Pronostic Gratuit du Jour</h3>
-      <div class="card locked-card">
-        <h4>Inscription requise</h4>
-        <p>Créez un compte gratuitement ou connectez-vous pour accéder au pronostic gratuit du jour.</p>
-        <div class="actions-row">
-          <button type="button" id="gateRegisterBtn" class="btn-orange">S'inscrire gratuitement</button>
-          <button type="button" id="gateLoginBtn" class="btn-primary">Se connecter</button>
+        <div class="teams"><strong>${formatMatchLabel(pick)}</strong></div>
+        <div class="pick-row">
+          <span>${sanitizePickMarket(pick.pickMarket || pick.option)}</span>
+          <span class="badge">${normalizeOdds(pick.odds, 1.38).toFixed(2)}</span>
         </div>
+        <div class="analysis-box">Analyse IA : ${pick.analysis || 'Match synchronisé (fuseau Africa/Abidjan).'}</div>
       </div>
     `;
-    document.getElementById('gateRegisterBtn')?.addEventListener('click', () => openAuthModal('register'));
-    document.getElementById('gateLoginBtn')?.addEventListener('click', () => openAuthModal('login'));
     return;
   }
 
-  const pick = freePick || DEFAULT_FREE_PICK;
-  homeBox.innerHTML = `
-    <h3>Pronostic Gratuit du Jour</h3>
-    <div class="card">
-      <div class="card-header">
-        <span>${pick.leagueName || 'Premier League'} • ${pick.kickoffTime || '19:30'}</span>
-        <span class="badge">GRATUIT</span>
-      </div>
-      <div class="teams"><strong>${formatMatchLabel(pick)}</strong></div>
-      <div class="pick-row">
-        <span>${sanitizePickMarket(pick.pickMarket || pick.option)}</span>
-        <span class="badge">${normalizeOdds(pick.odds, 1.38).toFixed(2)}</span>
-      </div>
-      <div class="analysis-box">Analyse IA : ${pick.analysis || 'Match synchronisé (fuseau Africa/Abidjan).'}</div>
-    </div>
-  `;
-}
+  if (activeTab === 'combos') {
+    if (!isVipUser()) {
+      host.innerHTML = `
+        <h3>Combinés VIP du Jour</h3>
+        <div class="card locked-card">
+          <p>Connectez-vous avec un compte VIP ou Admin pour consulter les combinés du jour.</p>
+          <button type="button" id="vipLoginBtn" class="btn-primary">Se connecter</button>
+        </div>
+      `;
+      document.getElementById('vipLoginBtn')?.addEventListener('click', () => openAuthModal('login'));
+      return;
+    }
 
-function renderHistorySection(historyBox) {
-  if (!historyBox) return;
-  const rows = historyMatchesCache.length ? historyMatchesCache : HISTORY_DEMO;
-  const summary = historySummaryCache;
-  const summaryHtml = summary
-    ? `<div class="card"><div class="card-header"><strong>Bilan J-1</strong><span>${summary.won ?? 0} Gagné(s) • ${summary.lost ?? 0} Perdu(s)</span></div></div>`
-    : '';
+    const normalized = (vipCombos || []).map((combo, idx) => {
+      const legs = (combo.legs || [])
+        .filter((l) => !isBlockedMarket(l.option || l.market || l.pickMarket || ''))
+        .map((l) => ({
+          ...l,
+          match: formatMatchLabel(l),
+          option: sanitizePickMarket(l.option || l.market || l.pickMarket || 'Total +1,5 BUTS'),
+          odds: normalizeOdds(l.odds, 1.38)
+        }));
+      const total = legs.reduce((acc, l) => acc * l.odds, 1);
+      return { title: combo.title || `Combiné VIP #${idx + 1}`, legs, total: legs.length ? total.toFixed(2) : '—' };
+    });
 
-  historyBox.innerHTML = `
-    <h3>Historique des résultats (J-1)</h3>
-    ${summaryHtml}
-    ${rows.map((m) => renderMatchRow(m, true)).join('')}
-  `;
+    host.innerHTML = `
+      <h3>${normalized.length} Combinés VIP du Jour</h3>
+      ${normalized.map((combo) => `
+        <div class="card combo-card">
+          <div class="card-header">
+            <span class="badge">${combo.title}</span>
+            <span>Côte totale : ${combo.total}</span>
+          </div>
+          ${combo.legs.map((leg) => `
+            <div class="combo-leg">
+              <div>
+                <strong>${leg.match}</strong>
+                <div class="muted">${leg.option}</div>
+              </div>
+              <span class="badge">${leg.odds.toFixed(2)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+    `;
+    return;
+  }
+
+  if (activeTab === 'vip') {
+    if (!isVipUser()) {
+      host.innerHTML = `
+        <h3>Sélections VIP du Jour</h3>
+        <div class="card locked-card">
+          <p>Activez un abonnement VIP ou connectez-vous en Admin pour accéder aux sélections détaillées.</p>
+          <button type="button" id="vipSingleLoginBtn" class="btn-primary">Se connecter</button>
+        </div>
+      `;
+      document.getElementById('vipSingleLoginBtn')?.addEventListener('click', () => openAuthModal('login'));
+      return;
+    }
+
+    const picks = (vipSinglePicks || []).filter((p) => !isBlockedMarket(p.pickMarket || p.option || ''));
+    host.innerHTML = `
+      <h3>${picks.length} Sélections VIP du Jour</h3>
+      ${picks.map((p) => `
+        <div class="card">
+          <div class="card-header">
+            <span>${p.leagueName || 'Football'} • ${p.kickoffTime || '--:--'}</span>
+            <span class="badge">${normalizeOdds(p.odds, 1.36).toFixed(2)}</span>
+          </div>
+          <div class="teams"><strong>${formatMatchLabel(p)}</strong></div>
+          <div>${sanitizePickMarket(p.pickMarket || p.option)}</div>
+          ${p.analysis ? `<div class="analysis-box">Analyse IA : ${p.analysis}</div>` : ''}
+        </div>
+      `).join('')}
+    `;
+    return;
+  }
+
+  if (activeTab === 'plans') {
+    host.innerHTML = `
+      <h3>Abonnement & Paiement</h3>
+      ${PLANS.map((p) => `
+        <div class="card">
+          <div class="card-header">
+            <strong>${p.name}</strong>
+            <span class="badge">VIP</span>
+          </div>
+          <div class="teams">${p.price}</div>
+          <div class="analysis-box">${p.desc}</div>
+        </div>
+      `).join('')}
+    `;
+    return;
+  }
+
+  if (activeTab === 'history') {
+    const rows = historyMatchesCache.length ? historyMatchesCache : HISTORY_DEMO;
+    const summaryHtml = historySummaryCache
+      ? `<div class="card"><div class="card-header"><strong>Bilan J-1</strong><span>${historySummaryCache.won ?? 0} Gagné(s) • ${historySummaryCache.lost ?? 0} Perdu(s)</span></div></div>`
+      : '';
+    host.innerHTML = `
+      <h3>Résultats de la veille (J-1)</h3>
+      ${summaryHtml}
+      ${rows.map((m) => renderMatchRow(m, true)).join('')}
+    `;
+  }
 }
 
 function renderApp() {
   formatTodayLabel();
   renderAuthActions();
   renderUserBadge();
-  renderPlansAndPayments();
-
-  const homeSection = document.getElementById('homeSection') || document.getElementById('freePickBox');
-  const combosSection = document.getElementById('combosSection') || document.getElementById('combosBox');
-  const vipSection = document.getElementById('vipSection') || document.getElementById('vipPicksBox');
-  const plansSection = document.getElementById('plansSection') || document.getElementById('plansBox')?.parentElement;
-  const historySection = document.getElementById('historySection') || document.getElementById('historyBox');
-
-  const sections = [
-    { key: 'home', el: homeSection },
-    { key: 'combos', el: combosSection },
-    { key: 'vip', el: vipSection },
-    { key: 'plans', el: plansSection },
-    { key: 'history', el: historySection }
-  ];
-
-  sections.forEach(({ key, el }) => {
-    if (!el) return;
-    el.style.display = key === activeTab ? '' : 'none';
-  });
-
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === activeTab);
   });
-
-  renderHomeSection(homeSection);
-  renderCombosSection(combosSection);
-  renderVipPicksSection(vipSection);
-  renderHistorySection(historySection);
+  renderActiveTabContent();
 }
 
 async function fetchFixturesScope(scope = 'today') {
@@ -547,13 +548,7 @@ async function fetchFixturesScope(scope = 'today') {
     const data = await res.json();
     if (data && data.ok) return data;
   } catch (_) {}
-
-  return {
-    ok: false,
-    scope,
-    matches: scope === 'yesterday' ? HISTORY_DEMO : [],
-    summary: null
-  };
+  return { ok: false, scope, matches: scope === 'yesterday' ? HISTORY_DEMO : [], summary: null };
 }
 
 async function loadTodayMatches() {
@@ -561,11 +556,10 @@ async function loadTodayMatches() {
   if (data.date) formatTodayLabel(data.date);
 
   const rawMatches = Array.isArray(data.matches) ? data.matches : [];
-  const filteredMatches = rawMatches.filter((m) => !isBlockedMarket(m.pickMarket || m.option || ''));
-  todayMatchesCache = filteredMatches;
+  const filtered = rawMatches.filter((m) => !isBlockedMarket(m.pickMarket || m.option || ''));
 
-  if (filteredMatches.length > 0) {
-    const first = filteredMatches[0];
+  if (filtered.length > 0) {
+    const first = filtered[0];
     freePick = {
       leagueName: first.leagueName || first.competition || 'Football',
       kickoffTime: first.kickoffTime || '--:--',
@@ -576,9 +570,8 @@ async function loadTodayMatches() {
       odds: normalizeOdds(first.odds, 1.38),
       analysis: `Match synchronisé pour le ${data.date || 'jour'} (fuseau Africa/Abidjan).`
     };
-
-    vipCombos = buildCombosFromMatches(filteredMatches);
-    vipSinglePicks = filteredMatches.slice(0, 20).map((m) => ({
+    vipCombos = buildCombosFromMatches(filtered);
+    vipSinglePicks = filtered.slice(0, 20).map((m) => ({
       leagueName: m.leagueName || m.competition || 'Football',
       kickoffTime: m.kickoffTime || '--:--',
       homeTeam: m.homeTeam || '',
@@ -599,40 +592,33 @@ async function loadTodayMatches() {
   renderApp();
 }
 
-window.switchPronoScope = async function (scope = 'today') {
-  activeTab = scope === 'yesterday' ? 'history' : scope;
-  renderApp();
-
-  const container = document.getElementById('fixturesContainer');
-  if (!container) return;
-
-  const isHistory = scope === 'yesterday';
-  const data = await fetchFixturesScope(scope);
-  const list = isHistory
-    ? (Array.isArray(data.matches) && data.matches.length ? data.matches : HISTORY_DEMO)
-    : (Array.isArray(data.matches) ? data.matches.filter((m) => !isBlockedMarket(m.pickMarket || '')) : []);
-
-  if (isHistory) {
-    historyMatchesCache = list;
-    historySummaryCache = data.summary || null;
-    renderHistorySection(document.getElementById('historySection') || document.getElementById('historyBox'));
-  }
-
-  container.innerHTML = list.slice(0, 50).map((m) => renderMatchRow(m, isHistory)).join('');
-};
-
-document.addEventListener('DOMContentLoaded', () => {
+function bindTabEvents() {
   document.querySelectorAll('[data-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const tab = btn.dataset.tab || 'home';
-      activeTab = tab;
+    if (btn.dataset.boundTab === '1') return;
+    btn.dataset.boundTab = '1';
+    btn.addEventListener('click', async () => {
+      activeTab = btn.dataset.tab || 'home';
       renderApp();
-      if (tab === 'history') {
-        window.switchPronoScope('yesterday');
+      if (activeTab === 'history' && !historyMatchesCache.length) {
+        const historyData = await fetchFixturesScope('yesterday');
+        historyMatchesCache = Array.isArray(historyData.matches) && historyData.matches.length
+          ? historyData.matches
+          : HISTORY_DEMO;
+        historySummaryCache = historyData.summary || null;
+        renderApp();
       }
     });
   });
+}
 
+function initApp() {
+  bindTabEvents();
   renderApp();
   loadTodayMatches();
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
