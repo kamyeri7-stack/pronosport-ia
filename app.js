@@ -51,7 +51,20 @@ const PLANS = [
 
 let currentUser = JSON.parse(localStorage.getItem('pronosport_user') || 'null');
 let authMode = 'login';
+function formatMatchLabel(item) {
+  if (!item) return 'Match du jour';
+  if (item.homeTeam && item.awayTeam) return `${item.homeTeam} vs ${item.awayTeam}`;
+  return item.match || item.fixture || 'Match du jour';
+}
 
+function isBlockedMarket(market = '') {
+  const m = String(market).toLowerCase();
+  return m.includes('-2,5') || m.includes('-2.5') || m.includes('under 2.5') || m.includes('moins de 2,5');
+}
+
+function sanitizePickMarket(market = '') {
+  return isBlockedMarket(market) ? 'Plus de 1,5 buts' : market;
+}
 function formatTodayLabel() {
   const now = new Date();
   const formatted = new Intl.DateTimeFormat('fr-FR', {
