@@ -23,7 +23,7 @@ const VIP_COMBOS = [
     title: 'Combiné VIP #2',
     legs: [
       { match: 'Real Madrid vs Alavés', option: "BUT DE L'ÉQUIPE À LA MI-TEMPS", odds: 1.42 },
-      { match: 'Atlético Madrid vs Getafe', option: 'Total -2,5 BUTS', odds: 1.56 },
+      { match: 'Atlético Madrid vs Getafe', option: 'Total +1,5 BUTS', odds: 1.32 },
       { match: 'PSG vs Lyon', option: 'Total +1,5 BUTS', odds: 1.31 }
     ]
   },
@@ -333,3 +333,47 @@ async function loadTodayMatches() {
 }
 
 loadTodayMatches();
+
+const HISTORY_DEMO = [
+  { leagueName: 'Premier League', kickoffTime: '20:00', homeTeam: 'Arsenal', awayTeam: 'Chelsea', pickMarket: '1X (VN)', score: { home: 2, away: 1 }, resultStatus: 'WON' },
+  { leagueName: 'La Liga', kickoffTime: '21:00', homeTeam: 'Séville', awayTeam: 'Betis', pickMarket: 'Over 1.5 buts', score: { home: 1, away: 0 }, resultStatus: 'LOST' }
+];
+
+async function fetchFixturesScope(scope = 'today') {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Abidjan';
+  try {
+    const res = await fetch(`/api/fixtures?scope=${encodeURIComponent(scope)}&tz=${encodeURIComponent(tz)}`);
+    const data = await res.json();
+    if (data && data.ok) return data;
+  } catch (_) {}
+  return { ok: false, matches: scope === 'yesterday' ? HISTORY_DEMO : [], vipMatches: [] };
+}
+
+function renderMatchRow(item, isHistory = false) {
+  const league = item.leagueName || item.league || 'Compétition';
+  const time = item.kickoffTime || item.time || '--:--';
+  const teams = item.match || `${item.homeTeam || ''} vs ${item.awayTeam || ''}`;
+  const market = item.pickMarket || item.option || '';
+  const statusBadge = isHistory
+    ? `<span class="status-badge ${item.resultStatus === 'WON' ? 'badge-won' : 'badge-lost'}">${item.resultStatus === 'WON' ? 'Gagné' : 'Perdu'} (${item.score?.home ?? 0}-${item.score?.away ?? 0})</span>`
+    : `<span class="status-badge badge-neutral">${time}</span>`;
+
+  return `
+    <div class="match-card">
+      <div class="match-meta"><span>${league}</span><span>${time}</span></div>
+      <div class="match-teams"><strong>${teams}</strong></div>
+      <div class="match-footer"><span>${market}</span>${statusBadge}</div>
+    </div>
+  `;
+}
+
+window.switchPronoScope = async function (scope = 'today') {
+  const container = document.getElementById('fixturesContainer') || document.getElementById('vipBox');
+  if (!container) return;
+  const data = await fetchFixturesScope(scope);
+  const isHistory = scope === 'yesterday';
+  const list = isHistory
+    ? (data.matches && data.matches.length ? data.matches : HISTORY_DEMO)
+    : (data.vipMatches && data.vipMatches.length ? data.vipMatches.slice(0, 100) : (data.matches || []));
+  container.innerHTML = list.map((m) => renderMatchRow(m, isHistory)).join('');
+};
